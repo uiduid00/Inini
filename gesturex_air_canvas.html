@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GestureX — Draw in the Air</title>
+<style>
+:root{--bg:#070817;--panel:#10132b;--line:#343b85;--cyan:#39e7ff;--violet:#9a72ff;--muted:#a8aed0;--green:#24efb3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#25205c 0%,#0a0b20 48%,#050610 100%);color:#f7f7ff;font-family:Inter,ui-sans-serif,system-ui,Arial;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid #292d60;background:#090b1bd9;position:sticky;top:0;z-index:5;backdrop-filter:blur(14px)}
+.brand{font-size:24px;font-weight:850;letter-spacing:.5px;background:linear-gradient(90deg,#62eaff,#ae81ff);color:transparent;background-clip:text}.tag{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}.live{color:var(--green);font-size:12px;border:1px solid #1c8b75;padding:7px 12px;border-radius:30px}
+main{max-width:1400px;margin:auto;padding:22px;display:grid;grid-template-columns:190px minmax(0,1fr) 220px;gap:16px}
+.panel{background:linear-gradient(145deg,#151936ed,#0d1026ed);border:1px solid #353b7c;border-radius:18px;padding:16px;box-shadow:0 12px 40px #0005}
+h2{font-size:14px;letter-spacing:.5px;margin:0 0 15px;color:#dfe5ff}.gestures{display:grid;grid-template-columns:1fr 1fr;gap:9px}.g{border:1px solid #343b7c;border-radius:12px;padding:12px 4px;text-align:center;background:#0b1027}.g b{display:block;font-size:25px;margin-bottom:4px}.g span{font-size:11px;color:#c7ccef}
+.stage{position:relative;overflow:hidden;border-radius:20px;border:1px solid #4b54bd;background:#03040c;min-height:420px;box-shadow:0 0 35px #5545cc38}.stage video{width:100%;height:100%;min-height:420px;object-fit:cover;transform:scaleX(-1);display:block}.stage canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}
+.overlay{position:absolute;left:16px;top:16px;background:#090d22c9;border:1px solid #3c8ba7;border-radius:12px;padding:9px 12px;font-size:12px;color:#9ef3ff;backdrop-filter:blur(10px)}.hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#080b1cbd;border:1px solid #42477d;padding:9px 14px;border-radius:30px;color:#d9ddff;font-size:12px;white-space:nowrap}
+.right .status{border:1px solid #277e78;background:#0b222a;border-radius:14px;padding:14px;margin-bottom:14px}.status small{color:#9eb8c9}.status strong{display:block;color:#55f4ce;font-size:20px;margin-top:6px}.confidence{height:7px;background:#24294f;border-radius:10px;margin-top:12px;overflow:hidden}.confidence i{display:block;height:100%;width:0;background:linear-gradient(90deg,#31dfc3,#65bfff);transition:width .2s}
+.actions{display:grid;gap:9px}.btn{border:1px solid #454b91;background:#171b3c;color:white;border-radius:11px;padding:11px 13px;font-weight:650;cursor:pointer}.btn:hover{border-color:var(--cyan);box-shadow:0 0 18px #39e7ff26}.primary{background:linear-gradient(100deg,#6550d9,#247bba);border:0}.btn:disabled{opacity:.45;cursor:not-allowed}
+footer{max-width:1400px;margin:0 auto;padding:0 22px 25px;color:#9299c2;font-size:11px;display:flex;justify-content:space-between;gap:12px}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#0b0d20ed,#15103aed);z-index:2;text-align:center;padding:25px}.startbox{max-width:420px}.startbox h1{font-size:clamp(28px,5vw,48px);margin:0 0 8px;background:linear-gradient(90deg,#54eaff,#b18aff);color:transparent;background-clip:text}.startbox p{color:#b6bddb;line-height:1.6;font-size:14px}.startbox .btn{padding:13px 22px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#171b38;border:1px solid #5a62b3;padding:10px 16px;border-radius:12px;display:none;z-index:9;font-size:13px}
+@media(max-width:900px){main{grid-template-columns:1fr}.left{order:2}.right{order:3}.gestures{grid-template-columns:repeat(4,1fr)}.stage{min-height:55vh}.stage video{min-height:55vh}.stage canvas{height:100%}footer{flex-direction:column}}
+@media(max-width:480px){header{padding:14px}.brand{font-size:20px}main{padding:12px}.gestures{grid-template-columns:repeat(4,1fr)}.g{padding:8px 2px}.g b{font-size:20px}.g span{font-size:9px}.stage,.stage video{min-height:380px}.hint{font-size:10px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">✋ GestureX</div><div class="tag">Think it. Show it.</div></div><div class="live" id="live">● CAMERA OFF</div></header>
+<main>
+ <aside class="panel left"><h2>GESTURE LIBRARY</h2><div class="gestures">
+  <div class="g"><b>👍</b><span>Okay</span></div><div class="g"><b>👎</b><span>Not okay</span></div>
+  <div class="g"><b>✌️</b><span>Peace</span></div><div class="g"><b>🤟</b><span>Love</span></div>
+  <div class="g"><b>✊</b><span>Fist</span></div><div class="g"><b>✋</b><span>Wave / Stop</span></div>
+  <div class="g"><b>☝️</b><span>Point</span></div><div class="g"><b>🤏</b><span>Pinch</span></div>
+ </div><p style="color:#9ca5ce;font-size:11px;line-height:1.5;margin-top:14px">Drawing: raise only your index finger and move it through the air.</p></aside>
+ <section class="stage" id="stage">
+  <video id="video" playsinline></video><canvas id="paint"></canvas>
+  <div class="overlay" id="tracking">WAITING FOR CAMERA</div>
+  <div id="start"><div class="startbox"><h1>Draw in the Air.</h1><p>Your webcam becomes a canvas. Use your index finger to draw, and show hand gestures to trigger reactions. Video is processed in your browser and is not uploaded.</p><button class="btn primary" id="startBtn">Enable camera &amp; start</button><p style="font-size:11px">Camera permission is required. Works on HTTPS or localhost.</p></div></div>
+  <div class="hint" id="hint">Show your hand to begin ✨</div>
+ </section>
+ <aside class="panel right"><h2>LIVE RECOGNITION</h2><div class="status"><small>DETECTED GESTURE</small><strong id="gesture">Waiting…</strong><small id="meaning">Show one hand to the camera</small><div class="confidence"><i id="bar"></i></div></div>
+  <h2>QUICK ACTIONS</h2><div class="actions"><button class="btn" id="drawToggle">✍️ Drawing: ON</button><button class="btn" id="clear">⌫ Clear canvas</button><button class="btn" id="save">↓ Save artwork</button><button class="btn" id="stop">Stop camera</button></div>
+  <p style="font-size:11px;color:#9ca5ce;line-height:1.5;margin-top:15px">Tip: Keep your hand fully visible, about an arm's length from the camera.</p>
+ </aside>
+</main>
+<footer><span>GESTUREX · REAL-TIME HAND TRACKING</span><span>Camera stays on this device · No image upload</span></footer>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script>
+const video=document.getElementById('video'), canvas=document.getElementById('paint'), ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id); let camera=null, hands=null, drawing=true, running=false, lastPoint=null, lastGesture='', lastGestureAt=0;
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
+function resize(){const r=$('stage').getBoundingClientRect();canvas.width=Math.round(r.width*devicePixelRatio);canvas.height=Math.round(r.height*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ctx.lineCap='round';ctx.lineJoin='round'}
+new ResizeObserver(resize).observe($('stage'));resize();
+function fingerUp(l,tip,pip){return l[tip].y<l[pip].y-.015}
+function classify(l){
+ const index=fingerUp(l,8,6), middle=fingerUp(l,12,10), ring=fingerUp(l,16,14), pinky=fingerUp(l,20,18);
+ const thumbRight=l[4].x>l[3].x, thumbLeft=l[4].x<l[3].x;
+ const thumbUp=l[4].y<l[3].y-.045, thumbDown=l[4].y>l[3].y+.055;
+ const count=[index,middle,ring,pinky].filter(Boolean).length;
+ const pinch=Math.hypot(l[4].x-l[8].x,l[4].y-l[8].y)<.055;
+ if(thumbUp&&count===0)return ['👍 Thumbs up','Okay / positive',94];
+ if(thumbDown&&count===0)return ['👎 Thumbs down','Not okay / sad',92];
+ if(index&&middle&&!ring&&!pinky)return ['✌️ Peace','Peace / victory',96];
+ if(!index&&!middle&&!ring&&!pinky&&!thumbUp&&!thumbDown)return ['✊ Fist','Power / fist',88];
+ if(index&&middle&&ring&&pinky)return ['✋ Open palm','Stop / hello',94];
+ if(index&&!middle&&!ring&&!pinky)return ['☝️ Pointing','Point / draw mode',93];
+ if(pinch)return ['🤏 Pinch','Pinch detected',88];
+ if(index&&pinky&&!middle&&!ring)return ['🤟 Love sign','Love / rock sign',85];
+ return ['Hand detected','Move or change your gesture',72];
+}
+function drawResults(results){
+ ctx.clearRect(0,0,canvas.width/devicePixelRatio,canvas.height/devicePixelRatio);
+ const w=canvas.width/devicePixelRatio,h=canvas.height/devicePixelRatio;
+ if(!results.multiHandLandmarks||!results.multiHandLandmarks.length){$('tracking').textContent='NO HAND DETECTED';lastPoint=null;$('gesture').textContent='Waiting…';$('meaning').textContent='Show one hand to the camera';$('bar').style.width='0';return}
+ const l=results.multiHandLandmarks[0], g=classify(l);$('tracking').textContent='✦ HAND TRACKING ACTIVE';
+ $('gesture').textContent=g[0];$('meaning').textContent=g[1];$('bar').style.width=g[2]+'%';$('hint').textContent=g[0]+' · '+g[1];
+ const p=l[8], x=(1-p.x)*w, y=p.y*h;
+ // Draw glowing fingertip cursor
+ ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#54edff';ctx.shadowBlur=22;ctx.shadowColor='#54edff';ctx.fill();ctx.shadowBlur=0;
+ // Draw only when index is extended and other fingers are folded
+ const index=fingerUp(l,8,6), middle=fingerUp(l,12,10), ring=fingerUp(l,16,14), pinky=fingerUp(l,20,18);
+ const drawPose=index&&!middle&&!ring&&!pinky;
+ if(drawing&&drawPose){
+   if(lastPoint){ctx.beginPath();ctx.moveTo(lastPoint.x,lastPoint.y);ctx.lineTo(x,y);ctx.strokeStyle='#a78bfa';ctx.lineWidth=5;ctx.shadowBlur=15;ctx.shadowColor='#7b6cff';ctx.stroke();ctx.shadowBlur=0}
+   lastPoint={x,y};
+ }else lastPoint=null;
+ const now=Date.now();
+ if(g[0]!==lastGesture&&now-lastGestureAt>900){lastGesture=g[0];lastGestureAt=now;if(!drawPose&&g[0]!=='Hand detected')toast(g[0]+' — '+g[1])}
+}
+async function start(){
+ try{
+  $('startBtn').disabled=true;$('startBtn').textContent='Starting camera…';
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access needs HTTPS or localhost.');
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+  video.srcObject=stream;await video.play();
+  hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+  hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.65,minTrackingConfidence:.6});
+  hands.onResults(drawResults);
+  camera=new Camera(video,{onFrame:async()=>{if(hands)await hands.send({image:video})},width:1280,height:720});
+  await camera.start();running=true;$('start').style.display='none';$('live').textContent='● LIVE';$('live').style.color='#24efb3';$('live').style.borderColor='#1c8b75';toast('GestureX is ready. Draw in the air!');
+ }catch(e){toast(e.message||'Could not start camera. Check permission.');$('startBtn').disabled=false;$('startBtn').textContent='Try again';}
+}
+function stop(){if(camera){camera.stop();camera=null}if(video.srcObject){video.srcObject.getTracks().forEach(t=>t.stop());video.srcObject=null}running=false;hands=null;$('live').textContent='● CAMERA OFF';$('live').style.color='#ff9caa';$('live').style.borderColor='#91445a';$('start').style.display='grid';$('startBtn').disabled=false;$('startBtn').textContent='Enable camera & start';lastPoint=null}
+$('startBtn').onclick=start;$('stop').onclick=stop;
+$('drawToggle').onclick=()=>{drawing=!drawing;lastPoint=null;$('drawToggle').textContent='✍️ Drawing: '+(drawing?'ON':'OFF');toast('Drawing '+(drawing?'enabled':'paused'))};
+$('clear').onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);lastPoint=null;toast('Canvas cleared')};
+$('save').onclick=()=>{const a=document.createElement('a');a.download='gesturex-artwork.png';a.href=canvas.toDataURL('image/png');a.click()};
+window.addEventListener('beforeunload',stop);
+</script>
+</body></html>
